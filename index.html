@@ -65,10 +65,12 @@ button:disabled{opacity:.6}
  async function abrir(P,dk,ses,online){
   $('carrT').textContent='Abrindo o IbemaGEO…'; $('carrS').textContent=(P.versao?P.versao+' · ':'')+'atualizado em '+P.gerado+(online?'':' · sem internet, usando a cópia guardada');
   const cif=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(P.iv)},dk,b64(P.dados));
-  const html=await new Response(new Blob([cif]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  let html=await new Response(new Blob([cif]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   ses=Object.assign({},ses,{papel:'leitor',pacote:P.id,gerado:P.gerado,por:P.por});
+  const cab='<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="IbemaGEO"><meta name="theme-color" content="#2D4B8E"><link rel="apple-touch-icon" href="ibemapar-180.png"><link rel="manifest" href="manifest.webmanifest">';
+  html=html.replace(/<link[^>]+rel=["']?(?:shortcut )?icon["']?[^>]*>/gi,'<link rel="icon" type="image/png" href="ibemapar-192.png">');
   const ini='<script>window.IG_SESSAO='+JSON.stringify(ses).replace(/</g,'\\u003c')+';window.IG_CELULAR={pacote:'+JSON.stringify(P.id)+',gerado:'+JSON.stringify(P.gerado)+',online:'+online+'};<\/script>';
-  document.open(); document.write(html.replace(/<head>/i,'<head>'+ini)); document.close() }
+  document.open(); document.write(html.replace(/<head>/i,'<head>'+cab+ini)); document.close() }
  async function chaveDe(senha,sal,it){ const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(senha),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt:sal,iterations:it,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']) }
  async function inicio(){
