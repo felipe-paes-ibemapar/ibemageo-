@@ -63,7 +63,7 @@ button:disabled{opacity:.6}
   if(!P) P=await get('pacote');
   return {P,online} }
  async function abrir(P,dk,ses,online){
-  $('carrT').textContent='Abrindo o IbemaGEO…'; $('carrS').textContent='Atualizado em '+P.gerado+(online?'':' · sem internet, usando a cópia guardada');
+  $('carrT').textContent='Abrindo o IbemaGEO…'; $('carrS').textContent=(P.versao?P.versao+' · ':'')+'atualizado em '+P.gerado+(online?'':' · sem internet, usando a cópia guardada');
   const cif=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(P.iv)},dk,b64(P.dados));
   const html=await new Response(new Blob([cif]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   ses=Object.assign({},ses,{papel:'leitor',pacote:P.id,gerado:P.gerado,por:P.por});
@@ -78,7 +78,7 @@ button:disabled{opacity:.6}
   if(!P){ $('carr').style.display='none'; $('f').style.display=''; msg('Sem internet e sem cópia guardada. Abra uma vez com internet.'); $('b').disabled=true; return }
   if(dk&&ses){ try{ return await abrir(P,dk,ses,online) }catch(e){ await del('chave') } }
   $('carr').style.display='none'; $('f').style.display='';
-  $('rod').textContent='Versão de '+P.gerado+(online?'':' (sem internet)')+'. Só consulta; o painel se atualiza sozinho quando houver internet.';
+  $('rod').textContent=(P.versao?P.versao+' · ':'')+'publicado em '+P.gerado+(online?'':' (sem internet)')+'. Só consulta; o painel se atualiza sozinho quando houver internet.';
   if(ses&&ses.email) $('e').value=ses.email;
   $('f').onsubmit=async ev=>{ ev.preventDefault(); const email=$('e').value.trim().toLowerCase(), senha=$('s').value, bt=$('b'); bt.disabled=true; msg('');
    try{ const slot=P.slots.find(x=>x.e===email); if(!slot) throw new Error('acesso');
