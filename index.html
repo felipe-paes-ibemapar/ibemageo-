@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>IbemaGEO</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="IbemaGEO">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2D4B8E">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" type="image/png" href="icone-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font-family:-apple-system,"Segoe UI",Arial,sans-serif;background:#f3f5fa;color:#1b2540;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.faixa{height:5px;background:linear-gradient(90deg,#63A0D7 0 20%,#A0BD4A 20% 40%,#538C4C 40% 60%,#F5DB34 60% 80%,#E7AB30 80% 100%)}
+.box{margin:auto;width:min(420px,92vw);background:#fff;border:1px solid #d7deeb;border-radius:18px;padding:26px 24px 20px;box-shadow:0 10px 30px rgba(27,37,64,.08)}
+.box img{width:64px;height:64px;border-radius:14px;display:block;margin-bottom:12px}
+h1{font-size:22px;margin:0 0 4px;color:#2D4B8E}p{margin:0 0 14px;color:#5a6683;font-size:14px;line-height:1.5}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+input[type=email],input[type=password]{width:100%;padding:12px;border:1px solid #c9d3e4;border-radius:10px;font-size:16px}
+.lem{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;font-weight:400}
+.lem input{width:20px;height:20px}
+button{margin-top:16px;width:100%;padding:13px;border:0;border-radius:999px;background:#2D4B8E;color:#fff;font-size:16px;font-weight:700}
+button:disabled{opacity:.6}
+#msg{min-height:20px;margin-top:12px;font-size:14px;color:#b3261e}
+.rod{font-size:12px;color:#7a8499;margin-top:14px;border-top:1px solid #e8edf5;padding-top:10px;line-height:1.5}
+#carr{display:none;margin:auto;text-align:center;color:#2D4B8E;font-weight:600}
+#carr img{width:72px;height:72px;border-radius:16px;margin-bottom:12px}
+#carr small{display:block;color:#7a8499;font-weight:400;margin-top:6px}
+</style></head><body><div class="faixa"></div>
+<div id="carr"><img src="icone-180.png" alt=""><div id="carrT">Abrindo o IbemaGEO…</div><small id="carrS"></small></div>
+<form class="box" id="f" autocomplete="on" style="display:none">
+ <img src="icone-180.png" alt="IbemaGEO">
+ <h1>IbemaGEO</h1>
+ <p>Painel de gestão de ativos biológicos Ibemapar. Os dados são protegidos e só abrem com o seu e-mail e a senha do celular.</p>
+ <label for="e">E-mail</label><input id="e" type="email" autocomplete="username" required>
+ <label for="s">Senha do celular</label><input id="s" type="password" autocomplete="current-password" required>
+ <label class="lem"><input type="checkbox" id="lem" checked> Lembrar neste aparelho (abre sem senha, inclusive sem internet)</label>
+ <button id="b" type="submit">Entrar</button>
+ <div id="msg"></div>
+ <div class="rod" id="rod">Só consulta. O painel se atualiza sozinho quando houver internet.</div>
+</form>
+<script>
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id), msg=t=>$('msg').textContent=t;
+ const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+ /* ---- guarda local (IndexedDB) ---- */
+ const db=()=>new Promise((ok,er)=>{ const r=indexedDB.open('ibemageo-cel',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>ok(r.result); r.onerror=()=>er(r.error) });
+ const get=async k=>{ try{ const d=await db(); return await new Promise(ok=>{ const q=d.transaction('kv').objectStore('kv').get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ok(null) }) }catch(e){ return null } };
+ const put=async(k,v)=>{ try{ const d=await db(); await new Promise(ok=>{ const t=d.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete=ok; t.onerror=ok }) }catch(e){} };
+ const del=async k=>{ try{ const d=await db(); await new Promise(ok=>{ const t=d.transaction('kv','readwrite'); t.objectStore('kv').delete(k); t.oncomplete=ok; t.onerror=ok }) }catch(e){} };
+ window.igCelSair=async()=>{ await del('chave'); await del('sessao'); location.reload() };
+ /* ---- pacote: internet primeiro, cópia guardada se estiver offline ---- */
+ async function pacote(){
+  let P=null, online=false;
+  try{ const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),12000);
+   const r=await fetch('dados.json?t='+Date.now(),{cache:'no-store',signal:ctl.signal}); clearTimeout(t);
+   if(r.ok){ P=await r.json(); online=true; await put('pacote',P) } }catch(e){}
+  if(!P) P=await get('pacote');
+  return {P,online} }
+ async function abrir(P,dk,ses,online){
+  $('carrT').textContent='Abrindo o IbemaGEO…'; $('carrS').textContent='Atualizado em '+P.gerado+(online?'':' · sem internet, usando a cópia guardada');
+  const cif=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(P.iv)},dk,b64(P.dados));
+  const html=await new Response(new Blob([cif]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  ses=Object.assign({},ses,{papel:'leitor',pacote:P.id,gerado:P.gerado,por:P.por});
+  const ini='<script>window.IG_SESSAO='+JSON.stringify(ses).replace(/</g,'\\u003c')+';window.IG_CELULAR={pacote:'+JSON.stringify(P.id)+',gerado:'+JSON.stringify(P.gerado)+',online:'+online+'};<\/script>';
+  document.open(); document.write(html.replace(/<head>/i,'<head>'+ini)); document.close() }
+ async function chaveDe(senha,sal,it){ const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(senha),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:sal,iterations:it,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']) }
+ async function inicio(){
+  if(!(window.crypto&&crypto.subtle&&window.DecompressionStream&&window.indexedDB)){ $('f').style.display=''; msg('Atualize o iOS (16.4 ou mais novo) para abrir o IbemaGEO.'); $('b').disabled=true; return }
+  $('carr').style.display='block'; $('carrS').textContent='Procurando a versão mais nova…';
+  const [{P,online},dk,ses]=await Promise.all([pacote(),get('chave'),get('sessao')]);
+  if(!P){ $('carr').style.display='none'; $('f').style.display=''; msg('Sem internet e sem cópia guardada. Abra uma vez com internet.'); $('b').disabled=true; return }
+  if(dk&&ses){ try{ return await abrir(P,dk,ses,online) }catch(e){ await del('chave') } }
+  $('carr').style.display='none'; $('f').style.display='';
+  $('rod').textContent='Versão de '+P.gerado+(online?'':' (sem internet)')+'. Só consulta; o painel se atualiza sozinho quando houver internet.';
+  if(ses&&ses.email) $('e').value=ses.email;
+  $('f').onsubmit=async ev=>{ ev.preventDefault(); const email=$('e').value.trim().toLowerCase(), senha=$('s').value, bt=$('b'); bt.disabled=true; msg('');
+   try{ const slot=P.slots.find(x=>x.e===email); if(!slot) throw new Error('acesso');
+    const k=await chaveDe(senha,b64(slot.s),P.it);
+    const meta=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(slot.iv)},k,b64(slot.k))));
+    const chave=await crypto.subtle.importKey('raw',b64(meta.k),'AES-GCM',false,['decrypt']);
+    const s2={email,nome:meta.nome||''};
+    if($('lem').checked){ await put('chave',chave); await put('sessao',s2) }
+    bt.textContent='Abrindo…'; await abrir(P,chave,s2,online)
+   }catch(e){ bt.disabled=false; bt.textContent='Entrar'; msg(e.message==='acesso'||e.name==='OperationError'?'E-mail ou senha incorretos.':'Não consegui abrir: '+e.message) } } }
+ inicio();
+})();
+</script></body></html>
