@@ -1,5 +1,5 @@
 /* IbemaGEO celular — funciona sem internet */
-const VER='ibemageo-cel-1', SHELL=['./','index.html','manifest.webmanifest','icone-180.png','icone-192.png','icone-512.png'];
+const VER='ibemageo-cel-2', SHELL=['./','index.html','manifest.webmanifest','icone-180.png','icone-192.png','icone-512.png'];
 const MAPA='ibemageo-mapas', MAX_MAPA=4000;
 const ehMapa=u=>/arcgisonline\.com|tile\.openstreetmap\.org|basemaps\.cartocdn\.com|tiles\.stadiamaps|opentopomap|google\.com\/vt|virtualearth/.test(u);
 self.addEventListener('install',e=>{ e.waitUntil(caches.open(VER).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())) });
