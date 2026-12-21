@@ -1,2 +1,2 @@
 {"name":"IbemaGEO","short_name":"IbemaGEO","description":"Gestão de ativos biológicos Ibemapar","start_url":"./","scope":"./","display":"standalone","background_color":"#f3f5fa","theme_color":"#2D4B8E","lang":"pt-BR",
- "icons":[{"src":"icone-192.png","sizes":"192x192","type":"image/png"},{"src":"icone-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+ "icons":[{"src":"ibemapar-192.png","sizes":"192x192","type":"image/png"},{"src":"ibemapar-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
